@@ -1,0 +1,390 @@
+TASK 1: EDA - CODE EXPLAINED
+=====================================================
+
+1. MISSING VALUES - df.isnull().sum()
+   Does:  Counts the empty cells in each column.
+   Shows: 0 missing values, so nothing needs filling in.
+
+
+2. DUPLICATES - df.duplicated().sum() and df.drop_duplicates()
+   Does:  Counts rows that are exact copies of another row,
+          then deletes the copies.
+   Shows: 127 duplicates removed. 9,873 students left.
+
+
+3. YES/NO TO 1/0 - .map({'Yes': 1, 'No': 0})
+   Does:  Turns the text column Extracurricular Activities into
+          numbers so maths can be done on it.
+   Shows: 4,887 Yes (1) and 4,986 No (0). The groups are almost equal.
+
+
+4. DESCRIPTIVE STATISTICS TABLE - mean, median, mode, var, std, skew
+   Does:  Puts the main measures for every column in one table.
+          Variance and std use n - 1 because the data is a sample.
+          Skewness 0 = balanced; above 0 = tail to the right;
+          below 0 = tail to the left.
+   Shows: All skewness values are close to 0 and mean is close to
+          median, so no variable is lopsided.
+
+
+5. X AND Y STATISTICS - np.mean, np.median, np.var(ddof=1) ...
+   Does:  Repeats the measures with NumPy for the main pair:
+          X = Hours Studied, Y = Performance Index.
+   Shows: Hours Studied mean 4.99. Performance Index mean 55.22,
+          std 19.21 (a typical student is about 19 points from
+          the average).
+
+
+6. HISTOGRAMS - sns.histplot(...)
+   Does:  Shows how many students have each value. Columns with
+          10 or fewer values get one bar per value and no curve.
+          Red line = mean, green line = median.
+   Shows: Hours Studied, Sleep Hours, Sample Papers and Previous
+          Scores are flat. Performance Index is hill-shaped but
+          flat on top.
+
+
+7. BOX PLOTS - boxplot()
+   Does:  The line in the box is the median and the box holds the
+          middle 50% of students. Any dot drawn beyond the whiskers
+          would be an outlier.
+   Shows: No dots beyond the whiskers in any column, so there are
+          no outliers. No rows removed.
+
+
+8. COVARIANCE AND CORRELATION - df.cov(), df.corr(), sns.heatmap
+   Does:  Measures how pairs of columns move together.
+          Correlation (r) runs from -1 to +1, so it is easier to
+          compare. The heatmap colours each pair.
+   Shows: Previous Scores r = 0.915 (very strong).
+          Hours Studied r = 0.375 (moderate).
+          Sleep, Sample Papers, Extracurricular r < 0.05 (very weak).
+          The predictors are not linked to each other (r about 0).
+
+
+9. SCATTER PLOTS - plt.scatter(..., alpha=0.1)
+   Does:  One dot per student. See-through dots show where many
+          students overlap.
+   Shows: Hours Studied: scores rise a little, with a wide spread.
+          Previous Scores: a tight upward band.
+
+
+10. MEAN SCORE PER HOUR - df.groupby('Hours Studied')
+   Does:  Groups students by hours studied (1 to 9) and finds the
+          mean score of each group.
+   Shows: Mean score rises from 43.98 (1 hour) to 65.81 (9 hours),
+          about 2.7 points per extra hour, in a nearly straight
+          line. So a linear regression is a good start (Task 4).
+
+
+TASK 2: PROBABILITY AND DISTRIBUTIONS - CODE EXPLAINED
+=====================================================
+
+1. FITTING A NORMAL DISTRIBUTION - y.mean(), y.std(), norm.pdf()
+   Does:  Works out the mean (mu) and standard deviation (sigma)
+          of Performance Index, then draws the Normal curve with
+          those values over the histogram.
+   Shows: mu = 55.22, sigma = 19.21. The data is balanced like the
+          curve, but flatter on top with shorter tails.
+
+
+2. Q-Q PLOT - z = (y - mu) / sigma, sm.qqplot(z, line='45')
+   Does:  Turns each score into a z-score, then plots it against
+          where it would be if the data were Normal. Normal data
+          sits on the 45 degree line.
+   Shows: The middle follows the line, but both ends bend away
+          (S-shape). The tails are shorter than a Normal curve.
+
+
+3. SHAPIRO-WILK TEST - stats.shapiro(y)
+   Does:  Tests H0: "the data is Normal". If p < 0.05, H0 is
+          rejected.
+   Shows: W = 0.984, p < 0.05, so Performance Index is not exactly
+          Normal. W is close to 1, so the difference is small.
+
+
+4. CENTRAL LIMIT THEOREM - np.random.choice(y, size=30) x 1,000
+   Does:  Takes 1,000 random samples of 30 students, works out the
+          mean score of each sample, then checks if these means
+          are Normal.
+   Shows: The means centre on 55.35 and Shapiro-Wilk p = 0.756
+          (> 0.05), so the means ARE Normal. This means the t-tests
+          and ANOVA in Task 3 can be used.
+
+
+5. EQUAL VARIANCE - df.groupby('Hours Studied')[...].std()
+   Does:  Finds the standard deviation of the score in each Hours
+          Studied group (1 to 9).
+   Shows: All groups have nearly the same spread (17.49 to 18.15),
+          so the equal variance assumption for Task 3 is met.
+
+
+TASK 3: HYPOTHESIS TESTING - CODE EXPLAINED
+=====================================================
+
+
+1. T-TEST ON THE SLOPE - sm.OLS(y, sm.add_constant(x)).fit()
+   Does:  Fits a straight line: Performance Index = b0 + b1 x Hours
+          Studied, then tests H0: b1 = 0 (hours have no effect).
+          Prints the slope, t, p-value and 95% CI.
+   Shows: b1 = 2.785 (about 2.8 more points per extra hour),
+          p < 0.001, 95% CI 2.649 to 2.920. The CI does not include
+          0, so H0 is rejected.
+
+
+2. SLOPE PLOT - plt.scatter(...), plt.plot(hours, b0 + b1 * hours)
+   Does:  Plots every student (faint blue dots), the mean score for
+          each hour (orange dots) and the fitted regression line
+          (red).
+   Shows: The line passes through all 9 orange means and rises by
+          about 2.8 points per hour, so the positive slope found in
+          the test is clear to see.
+
+
+3. TWO-SAMPLE T-TEST - stats.ttest_ind(high, low)
+   Does:  Splits students into low (1-4 hours) and high (6-9 hours)
+          groups and tests H0: both groups have the same mean score.
+   Shows: High mean 62.14, low mean 48.19, a difference of 13.94
+          points. p < 0.001, so H0 is rejected: students who study
+          6-9 hours score about 14 points higher.
+
+
+4. GROUP BOX PLOT - plt.boxplot([low, high], showmeans=True)
+   Does:  Draws one box per group. The orange line is the median
+          and the green triangle is the mean.
+   Shows: The high group's box sits about 14 points higher (mean
+          62.14 vs 48.19), which matches the t-test. The boxes still
+          overlap, so some low-hours students outscore high-hours
+          students.
+
+
+5. ONE-WAY ANOVA - stats.f_oneway(*groups), df.boxplot(by=...)
+   Does:  Tests H0: all 9 Hours Studied groups have the same mean
+          score. The box plot shows the scores for each group.
+   Shows: F = 202.99, p < 0.001, so H0 is rejected. The median score
+          rises step by step from 1 to 9 hours, but the boxes overlap
+          a lot, so hours explain only part of the differences.
+
+
+
+TASK 4: REGRESSION MODELLING - CODE EXPLAINED
+=====================================================
+
+1. TRAIN/TEST SPLIT - train_test_split(X, y, test_size=0.2, random_state=42)
+   Does:  Puts 80% of students in a training set (to build the
+          models) and 20% in a test set (to check them on unseen
+          students). random_state=42 gives the same split each run.
+   Shows: 7,898 training students and 1,975 test students.
+
+
+2. SIMPLE REGRESSION - sm.OLS(y_train, sm.add_constant(Hours)).fit()
+   Does:  Fits the straight line Performance Index = b0 + b1 x
+          Hours Studied. summary() prints the coefficients,
+          p-values, 95% CIs, R² and Durbin-Watson.
+   Shows: Performance Index = 41.15 + 2.80 x Hours. Each extra hour
+          adds about 2.8 points (p < 0.001), but R² = 0.142, so hours
+          explain only 14% of the differences in scores.
+
+
+3. MULTIPLE REGRESSION - sm.OLS(y_train, sm.add_constant(X_train)).fit()
+   Does:  Fits one equation using all 5 predictors. Each coefficient
+          is the effect of that variable with the others held fixed.
+   Shows: R² = 0.989 (98.9% explained). Per 1-unit increase:
+          Hours +2.85, Previous Scores +1.02, Extracurricular +0.57,
+          Sleep +0.47, Sample Papers +0.19. All p < 0.001.
+
+
+4. MULTIPLE LINEAR REGRESSION PLOT - plt.scatter(y_train, multi_model.fittedvalues)
+   Does:  With 5 predictors the model cannot be drawn as one line,
+          so each training student's actual score is plotted
+          against the model's fitted score. The red line is a
+          perfect fit (fitted = actual).
+   Shows: The points form a tight band along the red line
+          (R² = 0.989), so the model fits almost every student
+          closely.
+
+
+5. RESIDUAL PLOTS - plt.scatter(fitted, resid), sm.qqplot(resid, line='45')
+   Does:  Residual = actual score - predicted score.
+          Residuals vs fitted: should be a random cloud (linearity,
+          equal variance). Q-Q plot: points on the line = Normal.
+   Shows: Both models show a random cloud. The simple model's Q-Q
+          is S-shaped; the multiple model's sits on the line.
+
+
+6. SHAPIRO-WILK AND BREUSCH-PAGAN - stats.shapiro(resid), het_breuschpagan(...)
+   Does:  Shapiro-Wilk tests H0: residuals are Normal.
+          Breusch-Pagan tests H0: residuals have equal variance.
+          p > 0.05 means the assumption is met.
+   Shows: Simple: Shapiro p < 0.05 (not Normal), BP p = 0.922.
+          Multiple: Shapiro p = 0.335, BP p = 0.893 (both met).
+          Durbin-Watson (in the summaries) is about 1.96-1.97,
+          close to 2, so the errors are independent.
+
+
+7. VIF - variance_inflation_factor(X_vif.values, i)
+   Does:  Checks if predictors are too closely linked to each other.
+          VIF < 5 is OK. (Ignore the "const" row.)
+   Shows: All VIFs are about 1.00, so there is no multicollinearity.
+
+
+8. TEST-SET EVALUATION - LinearRegression().fit(), r2_score, MAE, MSE, RMSE
+   Does:  Refits each model with scikit-learn on the training set,
+          predicts the test set and measures the errors.
+          MAE = average error, RMSE = typical error size.
+   Shows: Simple: R² 0.136, MAE 15.50, RMSE 17.94.
+          Multiple: R² 0.988, MAE 1.65, RMSE 2.08.
+          The multiple model is far better: about 2 points off.
+
+
+9. ACTUAL VS PREDICTED - plt.scatter(y_test, y_pred) + red line
+   Does:  Plots each test student's real score against the
+          prediction. Perfect predictions lie on the red line.
+   Shows: The simple model's points form 9 flat lines, far from the
+          red line. The multiple model's points hug the red line.
+
+
+TASK 5: MODEL EVALUATION AND REGULARISATION - CODE EXPLAINED
+=====================================================
+
+1. OVERFITTING CHECK - lr.score(X_train, y_train), lr.score(X_test, y_test)
+   Does:  Compares R² on the training data with R² on the test data.
+          If training R² is much higher, the model is overfitting.
+   Shows: Training R² 0.9887, test R² 0.9884. Almost equal, so the
+          model is not overfitting.
+
+
+2. 5-FOLD CROSS-VALIDATION - cross_val_score(lr, X_train, y_train, cv=5)
+   Does:  Splits the training data into 5 parts. Trains on 4 parts
+          and tests on the 5th, five times, then averages the R².
+   Shows: R² from 0.9883 to 0.9891 in every fold (mean 0.9887).
+          The model works equally well on all parts of the data.
+
+
+3. STANDARDISING - StandardScaler().fit_transform(X_train)
+   Does:  Changes each predictor to mean 0 and SD 1, so they are on
+          the same scale. Needed because Ridge and Lasso penalise
+          the size of the coefficients.
+   Shows: All 5 predictors are now comparable.
+
+
+4. CHOOSING ALPHA - Ridge(alpha=a), Lasso(alpha=a), cross_val_score(...)
+   Does:  alpha is the penalty strength (λ). Tries alpha = 0.001 to
+          100 for Ridge and Lasso and finds the mean CV R² for each.
+   Shows: Ridge stays at 0.9887 until alpha = 1. Lasso drops fast
+          (0.566 at alpha = 10, 0 at alpha = 100). The best alpha
+          for both is 0.001, so almost no penalty is needed.
+
+
+5. COEFFICIENT PATHS - np.logspace(-3, 3, 100), plt.xscale('log')
+   Does:  Fits Ridge and Lasso for 100 alpha values and plots how
+          each coefficient shrinks as alpha grows.
+   Shows: Ridge shrinks slowly and keeps every predictor. Lasso
+          sets predictors to 0 one by one: Extracurricular first,
+          Previous Scores last.
+
+
+6. COMPARING THE MODELS - LinearRegression, Ridge, Lasso, coef_
+   Does:  Fits all three models on the standardised data and
+          compares train R², test R², CV R², MAE, RMSE and the
+          coefficients.
+   Shows: All three give test R² 0.9884 and RMSE 2.08. Coefficients
+          are almost the same: Previous Scores 17.62 and Hours
+          Studied 7.37 matter most. Regularisation does not help,
+          so the plain multiple regression model is kept.
+
+
+TASK 6: DIMENSIONALITY REDUCTION (PCA) - CODE EXPLAINED
+=====================================================
+
+1. PCA WITH SCIKIT-LEARN - StandardScaler(), PCA(n_components=5)
+   Does:  Standardises the 5 predictors, then turns them into 5 new
+          variables (principal components, PCs). PC1 holds the most
+          variance, PC2 the next most, and so on.
+   Shows: The PCs are built from the 5 predictors only (not the
+          target).
+
+
+2. EXPLAINED VARIANCE AND SCREE PLOT - explained_variance_ratio_, np.cumsum
+   Does:  Shows the share of the total variance in each PC and the
+          running total. The bar chart is the scree plot; the grey
+          line marks the 90% rule of thumb.
+   Shows: Each PC explains about 20% (19.3% to 20.6%). 4 PCs reach
+          only 80.7%, so all 5 are needed for 90%. PCA cannot
+          reduce the number of variables here.
+
+
+3. LOADINGS - pca.components_
+   Does:  Shows how much each original predictor contributes to
+          each PC.
+   Shows: Every PC mixes several predictors (e.g. PC1 is mostly
+          Extracurricular, Sample Papers and Sleep). No PC has a
+          simple meaning.
+
+
+4. EIGENVALUE METHOD - C = X.T @ X / (n - 1), np.linalg.eig(C)
+   Does:  Does PCA by hand: centres the data, builds the covariance
+          matrix C, finds its eigenvalues (variance of each PC) and
+          sorts them from largest to smallest.
+   Shows: Eigenvalues 1.029, 1.016, 1.012, 0.977, 0.968 - the same
+          as scikit-learn. All close to 1, because the predictors
+          are not correlated with each other.
+
+
+5. PC1 VS PC2 PLOT - plt.scatter(X_pca[:, 0], X_pca[:, 1], c=...)
+   Does:  Plots every student on the first two PCs, coloured by
+          Performance Index.
+   Shows: Diagonal bands but no clear pattern in the scores: high
+          and low scores are mixed.
+
+
+6. REGRESSION ON THE FIRST k PCs - LinearRegression().fit(Z_train[:, :k], y_train)
+   Does:  Predicts Performance Index using only the first 1, 2, 3,
+          4 or 5 PCs and measures test R².
+   Shows: R² = 0.002 (1 PC), 0.010 (2), 0.619 (3), 0.964 (4) and
+          0.988 (5). Dropping any PC loses predictive information,
+          so the original 5 predictors are kept.
+
+
+
+TASK 7: MODEL OPTIMISATION (GRADIENT DESCENT) - CODE EXPLAINED
+=====================================================
+
+1. SETTING UP - X_aug = np.c_[np.ones(m), X_train_scaled]
+   Does:  Adds a column of 1s to the standardised training
+          predictors so the intercept (theta0) can be learned
+          with the other parameters.
+   Shows: 7,898 training students, 6 parameters to learn
+          (intercept + 5 predictors).
+
+
+2. LOSS FUNCTION - compute_cost(theta, X, y)
+   Does:  Measures how wrong the model is:
+          J = (1/2m) x sum of (prediction - actual)².
+   Shows: With every theta = 0 the loss is 1,701.81.
+
+
+3. GRADIENT - compute_gradient(theta, X, y)
+   Does:  Works out the slope of the loss for each parameter:
+          (1/m) x X.T @ (prediction - actual). It shows which way
+          is "downhill".
+   Shows: Used in every step of the loop below.
+
+
+4. GRADIENT DESCENT LOOP - theta = theta - alpha * grad (2,000 times)
+   Does:  Starts at theta = 0 and takes 2,000 small steps
+          downhill. alpha = 0.01 is the step size (learning rate).
+          Records the loss after each step and plots it.
+   Shows: Loss falls from 1,701.81 to 230.06 (100 steps), 2.15
+          (500 steps) and stays at 2.0723 from about 1,000 steps.
+          The flat curve means it has converged.
+
+
+5. COMPARISON WITH SCIKIT-LEARN - LinearRegression().fit(X_train_scaled, y_train)
+   Does:  Fits the same model with scikit-learn and puts both sets
+          of parameters side by side, then compares test R² and
+          RMSE.
+   Shows: Identical parameters (intercept 55.10, Previous Scores
+          17.62, Hours Studied 7.37, Sleep 0.80, Papers 0.54,
+          Extracurricular 0.29) and identical results: test R²
+          0.9884, RMSE 2.08. Both methods minimise the same loss.
